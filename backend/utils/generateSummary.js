@@ -2,59 +2,62 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 
 export const generateSummary = async (data, audit) => {
   try {
-    
     if (!process.env.GEMINI_API_KEY) {
       throw new Error("Missing GEMINI_API_KEY in environment");
     }
 
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
-    // ✅ FIXED MODEL (from your real API response)
     const model = genAI.getGenerativeModel({
-      model: "gemini-2.5-flash",
+      model: "gemini-1.5-flash", // ✅ more stable + cheaper quota
     });
 
     const prompt = `
-You are an AI financial SaaS optimization analyst.
+You are an AI SaaS cost optimization expert.
 
-Generate a concise 100-word audit summary.
+Write a clear 80–100 word summary.
 
-USER DATA:
+User:
 Tool: ${data.tool}
 Plan: ${data.plan}
 Team Size: ${data.teamSize}
-Monthly Spend: ${data.monthlySpend}
+Spend: ${data.monthlySpend}
 Use Case: ${data.useCase}
 
-AUDIT RESULTS:
+Results:
 Monthly Savings: ${audit.monthlySavings}
 Annual Savings: ${audit.annualSavings}
 
-Recommendations:
-${audit.recommendations?.join(", ") || "No recommendations provided"}
-
-Requirements:
-- Professional business tone
-- Simple and clear explanation
-- No exaggeration
-- Focus on cost optimization opportunities
+Focus:
+- cost optimization
+- realistic savings
+- no hype
 `;
 
     const result = await model.generateContent(prompt);
+
     const response = await result.response;
 
-    return response.text();
+    const text = response.text();
+
+    // fallback safety check
+    if (!text || text.length < 10) {
+      throw new Error("Empty AI response");
+    }
+
+    return text;
+
   } catch (err) {
     console.log("AI SUMMARY FAILED:", err.message);
 
-    // ✅ SAFE FALLBACK (always works)
+    // ✅ GUARANTEED FALLBACK (IMPORTANT FOR DEMO)
     return `
-Based on your AI tool usage profile, we identified potential cost optimization opportunities.
+Based on your AI tool usage, we identified optimization opportunities.
 
 Estimated monthly savings: $${audit.monthlySavings}
 Estimated annual savings: $${audit.annualSavings}
 
-Recommendations suggest optimizing tool plans and removing underutilized seats to reduce SaaS spending efficiently.
+Recommendation: reduce unused seats, downgrade over-provisioned plans, and optimize AI subscriptions for better cost efficiency.
 `;
   }
 };

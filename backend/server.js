@@ -1,53 +1,48 @@
-import dotenv from "dotenv"
+import dotenv from "dotenv";
+dotenv.config();
 
-// LOAD ENV VARIABLES FIRST
-dotenv.config()
+import express from "express";
+import mongoose from "mongoose";
+import cors from "cors";
+import reportRoutes from "./routes/reportRoutes.js";
 
-import express from "express"
-import mongoose from "mongoose"
-import cors from "cors"
+const app = express();
 
-import reportRoutes from "./routes/reportRoutes.js"
+// ✅ CORS FIX (VERY IMPORTANT)
+app.use(
+  cors({
+    origin: [
+      "http://localhost:5173",
+      "https://*.vercel.app",
+      "https://ai-spend-audit-*.vercel.app",
+    ],
+    methods: ["GET", "POST", "PUT", "DELETE"],
+    credentials: true,
+  })
+);
 
-const app = express()
+app.use(express.json());
 
-// MIDDLEWARES
-app.use(cors())
+// health check
+app.get("/", (req, res) => {
+  res.json({ status: "API Running" });
+});
 
-app.use(express.json())
+// routes
+app.use("/api/reports", reportRoutes);
 
-// ROUTES
-app.use("/api/reports", reportRoutes)
-
-
-// DATABASE CONNECTION
+// DB + server
 mongoose
   .connect(process.env.MONGO_URI)
   .then(() => {
+    console.log("MongoDB Connected");
 
-    console.log(
-      "MongoDB Connected"
-    )
+    const PORT = process.env.PORT || 3001;
 
-    app.listen(
-      process.env.PORT || 3001,
-      () => {
-
-        console.log(
-          `Server running on port ${
-            process.env.PORT || 3001
-          }`
-        )
-
-      }
-    )
-
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+    });
   })
   .catch((err) => {
-
-    console.log(
-      "MongoDB Error:",
-      err
-    )
-
-  })
+    console.log("MongoDB Error:", err);
+  });
